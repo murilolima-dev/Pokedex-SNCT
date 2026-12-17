@@ -15,6 +15,8 @@ async function chamarAPI(){
         document.getElementById('erro').style.visibility = "visible";
         return;
     }
+    
+    document.getElementById('erro').style.visibility = "";
 
     const pokemon = await resp.json();
 
@@ -23,11 +25,6 @@ async function chamarAPI(){
 
     const resp_evo = await fetch(specie.evolution_chain.url);
     const evolution = await resp_evo.json();
-
-
-    document.querySelectorAll('.estagio').forEach(el => {
-        el.style.visibility = "visible";
-    });
 
     document.getElementById('imagem').innerHTML =
     `<img src="${pokemon.sprites.front_default}" alt="">`;
@@ -42,74 +39,55 @@ async function chamarAPI(){
     <p><strong>Altura:</strong> ${pokemon.height/10}m</p>
     <p><strong>Peso:</strong> ${pokemon.weight/10}kg</p>`;
 
-//três estágios
-    if(evolution.chain.evolves_to[0] != null && evolution.chain.evolves_to[0].evolves_to[0] != null){
+    //console.log(evolution.chain);
+    evolutionRender(evolution.chain);
+}
 
-        const resp_stage1 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.species.name);
-        const stage1 = await resp_stage1.json();
+async function evolutionRender(current) {
+   
+    let counter = 0;
+    document.getElementById('evo').innerHTML = '';
 
-        const resp_stage2 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.evolves_to[0].species.name);
-        const stage2 = await resp_stage2.json();
+    const stages = [];
+    let level = [current];
 
-        const resp_stage3 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.evolves_to[0].evolves_to[0].species.name);
-        const stage3 = await resp_stage3.json();
+    //PERCORRE ESTÁGIOS (1/2/3)
+    while (level.length > 0){
+        const next = [];
+        
+        //GUARDA NOMES DE CADA ESTAGIO
+        stages.push(level.map(level => level.species.name));
+        
+        
+        for (const node of level){
+            //PROXIMO SERA A EVOLUCAO DO NIVEL ATUAL
+            next.push(...node.evolves_to);
+        }
+        
+        //RECEBE PRÓXIMO ESTÁGIO
+        level = next;
 
-
-        document.getElementById('estagio1').innerHTML = 
-        `<p>${evolution.chain.species.name}</p>
-        <img src="${stage1.sprites.front_default}" alt="">
-        <p><strong>Estágio 1</strong>`;
-
-        document.getElementById('estagio2').innerHTML = 
-        `<p>${evolution.chain.evolves_to[0].species.name}</p>
-        <img src="${stage2.sprites.front_default}" alt="">
-        <p><strong>Estágio 2</strong>`;
-
-        document.getElementById('estagio3').innerHTML = 
-        `<p>${evolution.chain.evolves_to[0].evolves_to[0].species.name}</p>
-        <img src="${stage3.sprites.front_default}" alt="">
-        <p><strong>Estágio 3</strong>`; 
     }
+    
+    
+    for (const stage of stages){
+        counter++;
+        for(const i of stage) {
+            const resp_stage = await fetch('https://pokeapi.co/api/v2/pokemon/' + i);
+            const stageJSON = await resp_stage.json();
+            
+            const container = document.createElement('div');
+            container.className = 'estagio';
 
-//dois estágios
-    else if(evolution.chain.evolves_to[0] != null && evolution.chain.evolves_to[0].evolves_to[0] == null){
-
-        const resp_stage1 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.species.name);
-        const stage1 = await resp_stage1.json();
-
-        const resp_stage2 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.evolves_to[0].species.name);
-        const stage2 = await resp_stage2.json();
-
-        document.getElementById('estagio1').innerHTML = 
-        `<p>${evolution.chain.species.name}</p>
-        <img src="${stage1.sprites.front_default}" alt="">
-        <p><strong>Estágio 1</strong>`;
-
-        document.getElementById('estagio2').innerHTML = 
-        `<p>${evolution.chain.evolves_to[0].species.name}</p>
-        <img src="${stage2.sprites.front_default}" alt="">
-        <p><strong>Estágio 2</strong>`;
-
-        document.getElementById('estagio3').innerHTML = 
-        `<p style="color: #C1121F;">Não possui</p>`; 
-    }
-
-//um estágio
-    else if(evolution.chain.evolves_to[0] == null){
-        const resp_stage1 = await fetch('https://pokeapi.co/api/v2/pokemon/' + evolution.chain.species.name);
-        const stage1 = await resp_stage1.json();
-
-        document.getElementById('estagio1').innerHTML = 
-        `<p>${evolution.chain.species.name}</p>
-        <img src="${stage1.sprites.front_default}" alt="">
-        <p><strong>Estágio 1</strong>`;
-
-        document.getElementById('estagio2').innerHTML = 
-        `<p style="color: #C1121F;">Não possui</p>`; 
-
-        document.getElementById('estagio3').innerHTML = 
-        `<p style="color: #C1121F;">Não possui</p>`;  
-    }
+            document.getElementById('evo').appendChild(container);
+            
+            container.innerHTML = 
+            `
+                <p>${i}</p>
+                <img src="${stageJSON.sprites.front_default}" alt="${i}">
+                <p><strong>Estágio ${counter}</strong></p>
+            `;
+    }}
 }
 
 
